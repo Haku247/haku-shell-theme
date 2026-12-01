@@ -1,4 +1,4 @@
-;;; init.el --- 文件树 + 代码高亮 + 带标签页的命令行 -*- lexical-binding: t; -*-
+;;; init.el --- 文件树 + 亮色配色 + 带标签页的命令行 -*- lexical-binding: t; -*-
 
 ;;; ---------- 包管理 ----------
 (require 'package)
@@ -53,6 +53,86 @@
 ;; 内置深色主题（Emacs 28 起自带）；浅色可换成 modus-operandi
 (when (memq 'modus-vivendi (custom-available-themes))
   (load-theme 'modus-vivendi t))
+
+;;; ---------- 配色：深色背景，亮色前景 ----------
+;; 底色用上面的 modus-vivendi（深色）。这里把标签栏、状态栏、行号、括号、文件树
+;; 和代码里的各类符号换成亮色。想调颜色，改下面这张表里的色值就行；
+;; 256 色终端会自动取最接近的颜色。
+(defconst my/colors
+  '((yellow  . "#ffd700") (cyan   . "#00ffff") (green . "#87ff5f")
+    (magenta . "#ff5fff") (orange . "#ffaf5f") (red   . "#ff5f5f")
+    (blue    . "#5fafff") (aqua   . "#5fffd7") (white . "#ffffff")
+    (silver  . "#d0d0d0") (gray   . "#8a8a8a") (dim   . "#303030")
+    (dark    . "#1c1c1c") (black  . "#000000"))
+  "界面和代码用到的颜色。")
+
+(defun my/c (name)
+  "按名字取 `my/colors' 里的色值。"
+  (cdr (assq name my/colors)))
+
+(custom-set-faces
+ ;; 终端标签栏：当前标签亮黄底黑字，其余深底亮青字
+ `(tab-line                 ((t (:background ,(my/c 'dark) :foreground ,(my/c 'gray)
+                                 :box nil :underline nil :overline nil))))
+ `(tab-line-tab             ((t (:inherit tab-line :box nil))))
+ `(tab-line-tab-inactive    ((t (:background ,(my/c 'dim) :foreground ,(my/c 'cyan) :box nil))))
+ `(tab-line-tab-current     ((t (:background ,(my/c 'yellow) :foreground ,(my/c 'black)
+                                 :weight bold :box nil))))
+ `(tab-line-highlight       ((t (:background ,(my/c 'blue) :foreground ,(my/c 'black)))))
+ `(tab-line-close-highlight ((t (:background ,(my/c 'red) :foreground ,(my/c 'white) :weight bold))))
+ ;; 状态栏：光标所在窗口是亮的，其余是暗的
+ `(mode-line           ((t (:background "#005f87" :foreground ,(my/c 'white) :weight bold :box nil))))
+ `(mode-line-inactive  ((t (:background ,(my/c 'dim) :foreground ,(my/c 'gray) :box nil))))
+ `(mode-line-buffer-id ((t (:foreground ,(my/c 'yellow) :weight bold))))
+ ;; 行号、当前行、括号、分隔线、底部提示
+ `(line-number              ((t (:foreground "#6c6c6c"))))
+ `(line-number-current-line ((t (:foreground ,(my/c 'yellow) :weight bold))))
+ `(hl-line                  ((t (:background "#262626"))))
+ `(show-paren-match         ((t (:background ,(my/c 'magenta) :foreground ,(my/c 'black) :weight bold))))
+ `(show-paren-mismatch      ((t (:background ,(my/c 'red) :foreground ,(my/c 'white) :weight bold))))
+ `(vertical-border          ((t (:foreground ,(my/c 'blue)))))
+ `(minibuffer-prompt        ((t (:foreground ,(my/c 'cyan) :weight bold))))
+ ;; 代码
+ `(font-lock-keyword-face       ((t (:foreground ,(my/c 'magenta) :weight bold))))
+ `(font-lock-function-name-face ((t (:foreground ,(my/c 'blue) :weight bold))))
+ `(font-lock-variable-name-face ((t (:foreground ,(my/c 'orange)))))
+ `(font-lock-type-face          ((t (:foreground ,(my/c 'aqua)))))
+ `(font-lock-string-face        ((t (:foreground ,(my/c 'green)))))
+ `(font-lock-constant-face      ((t (:foreground ,(my/c 'yellow)))))
+ `(font-lock-builtin-face       ((t (:foreground ,(my/c 'cyan)))))
+ `(font-lock-preprocessor-face  ((t (:foreground ,(my/c 'red)))))
+ `(font-lock-comment-face       ((t (:foreground ,(my/c 'gray) :slant normal))))
+ `(font-lock-doc-face           ((t (:foreground "#afaf87" :slant normal))))
+ ;; Emacs 29 起有些语言自己给符号分了类，这几类也用同样的亮色
+ `(font-lock-operator-face      ((t (:foreground ,(my/c 'orange) :weight bold))))
+ `(font-lock-bracket-face       ((t (:foreground ,(my/c 'cyan)))))
+ `(font-lock-delimiter-face     ((t (:foreground ,(my/c 'silver)))))
+ `(font-lock-number-face        ((t (:foreground ,(my/c 'yellow)))))
+ ;; 文件树
+ `(treemacs-root-face          ((t (:foreground ,(my/c 'yellow) :weight bold :height 1.0 :underline nil))))
+ `(treemacs-directory-face     ((t (:foreground ,(my/c 'blue) :weight bold))))
+ `(treemacs-file-face          ((t (:foreground ,(my/c 'silver)))))
+ `(treemacs-git-modified-face  ((t (:foreground ,(my/c 'orange)))))
+ `(treemacs-git-untracked-face ((t (:foreground ,(my/c 'green)))))
+ `(treemacs-git-added-face     ((t (:foreground ,(my/c 'green)))))
+ `(treemacs-git-ignored-face   ((t (:foreground "#6c6c6c")))))
+
+;; 代码里的符号：括号亮青，运算符亮橙，数字亮黄。字符串和注释里的不受影响。
+(defface my/bracket-face `((t (:foreground ,(my/c 'cyan))))
+  "代码里的括号。")
+(defface my/operator-face `((t (:foreground ,(my/c 'orange) :weight bold)))
+  "代码里的运算符。")
+(defface my/number-face `((t (:foreground ,(my/c 'yellow))))
+  "代码里的数字。")
+(defun my/bright-symbols ()
+  "给当前缓冲区的括号、运算符和数字上色。"
+  (font-lock-add-keywords
+   nil
+   '(("[][(){}]" 0 'my/bracket-face)
+     ("[-+*/%=<>!&|^~?:]+" 0 'my/operator-face)
+     ("\\_<[0-9]+\\(?:\\.[0-9]+\\)?\\_>" 0 'my/number-face))
+   t))
+(add-hook 'prog-mode-hook #'my/bright-symbols)
 
 ;; C 代码用内核风格（tab 缩进、8 列）
 (setq c-default-style '((java-mode . "java") (awk-mode . "awk") (other . "linux")))
