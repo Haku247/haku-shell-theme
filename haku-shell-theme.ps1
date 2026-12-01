@@ -28,9 +28,17 @@ function Prompt {
     # Working Directory
     Write-Host " $PWD " -NoNewline -ForegroundColor Cyan
 
-    # UTC+8 Time
-    $time = (Get-Date).ToUniversalTime().AddHours(8).ToString("HH:mm:ss")
-    Write-Host "[UTC+8 $time]" -NoNewline -ForegroundColor Magenta
+    # Time in UTC and in Chicago, labelled CST or CDT as the season requires
+    $utcNow = (Get-Date).ToUniversalTime()
+    try {
+        $chicagoZone = [System.TimeZoneInfo]::FindSystemTimeZoneById("America/Chicago")
+    } catch {
+        # Windows PowerShell 5 only knows the Windows name of the zone
+        $chicagoZone = [System.TimeZoneInfo]::FindSystemTimeZoneById("Central Standard Time")
+    }
+    $chicagoNow = [System.TimeZoneInfo]::ConvertTimeFromUtc($utcNow, $chicagoZone)
+    $chicagoLabel = if ($chicagoZone.IsDaylightSavingTime($chicagoNow)) { "CDT" } else { "CST" }
+    Write-Host "[UTC $($utcNow.ToString('HH:mm:ss')) | $chicagoLabel $($chicagoNow.ToString('HH:mm:ss'))]" -NoNewline -ForegroundColor Magenta
 
     # History Number
     $historyNumber = (Get-History | Measure-Object).Count + 1
